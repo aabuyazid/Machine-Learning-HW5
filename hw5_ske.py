@@ -62,7 +62,7 @@ class Vocabulary:
             self.idx2word[idx] = word
 
             self.size += 1
-            self.idx  += 1
+            idx += 1
                 
     def text_to_indices(self, tokens, max_len, model_type='lstm'):
         # Ignore unknown token if model_type is transformer
@@ -86,7 +86,7 @@ class Vocabulary:
         padding = [self.word2idx["<pad>"] for i in range(max_len - curr_size)]
         indices += padding 
 
-        return indices
+        return torch.tensor(indices)
 
 class IMDBDataset(Dataset):
     """
@@ -106,28 +106,84 @@ class IMDBDataset(Dataset):
     def __getitem__(self, idx):
         row = self.dataframe.iloc[idx]
         tokens, label = row['tokens'], row['label']
-        indices = self.vocab.text_to_indices(tokens)
-        indices_tensor, label_tensor = torch.tensor(indices), torch.tensor(label)
-        
+        indices_tensor = self.vocab.text_to_indices(tokens, self.max_len, self.model_type)
+        label_tensor = torch.tensor(label, dtype=torch.long)
+
         if self.model_type == 'lstm':
             return indices_tensor, label_tensor
         else:
-            attention_mask = (indices != 0).long()
-            attention_mask_tensor = torch.tensor(attention_mask)
+            attention_mask_tensor = (indices_tensor != self.vocab.word2idx['<pad>']).long()
             return indices_tensor, attention_mask_tensor, label_tensor
 
 # LSTM model
 class LSTM(nn.Module):
-    def __init__(self, vocab_size, embedding_dem, hidden_dem, num_classes,batch_size):
-        pass
-    
+    def __init__(self, vocab_size, embedding_dim=128, hidden_dim=256, output_dim=2,
+                 num_layers=2, bidirectional=True, dropout=0.5, pad_idx=0):
+        super().__init__()
+        self.pad_idx = pad_idx
+        self.embedding = nn.Embedding(vocab_size, embedding_dim, padding_idx=pad_idx)
+        self.lstm = nn.LSTM(
+            embedding_dim, hidden_dim, num_layers=num_layers,
+            bidirectional=bidirectional, batch_first=True,
+            dropout=dropout if num_layers > 1 else 0.0
+        )
+        self.dropout = nn.Dropout(dropout)
+        fc_in = hidden_dim * 2 if bidirectional else hidden_dim
+        self.fc = nn.Linear(fc_in, output_dim)
+
+    def forward(self, x):
+        lengths = (x != self.pad_idx).sum(dim=1).clamp(min=1).cpu()
+        embedded = self.embedding(x)
+        packed = nn.utils.rnn.pack_padded_sequence(
+            embedded, lengths, batch_first=True, enforce_sorted=False
+        )
+        _, (hidden, _) = self.lstm(packed)
+        if self.lstm.bidirectional:
+            hidden = torch.cat((hidden[-2], hidden[-1]), dim=1)
+        else:
+            hidden = hidden[-1]
+        return self.fc(self.dropout(hidden))
+
 # Positional Encoding for Transformer
 class PositionalEncoding(nn.Module):
-    pass
+    def __init__(self, d_model, max_len=750, dropout=0.1):
+        super().__init__()
+        self.dropout = nn.Dropout(dropout)
+        position = torch.arange(0, max_len, dtype=torch.float).unsqueeze(1)
+        div_term = torch.exp(torch.arange(0, d_model, 2).float() * (-math.log(10000.0) / d_model))
+        pe = torch.zeros(max_len, d_model)
+        pe[:, 0::2] = torch.sin(position * div_term)
+        pe[:, 1::2] = torch.cos(position * div_term)
+        self.register_buffer('pe', pe.unsqueeze(0))  # (1, max_len, d_model)
+
+    def forward(self, x):
+        x = x + self.pe[:, :x.size(1), :]
+        return self.dropout(x)
 
 # Transformer Encoder
 class TransformerEncoder(nn.Module):
-    pass
+    def __init__(self, vocab_size, d_model=256, nhead=8, num_layers=4,
+                 dim_feedforward=512, dropout=0.1, max_len=750, output_dim=2, pad_idx=0):
+        super().__init__()
+        self.embedding = nn.Embedding(vocab_size, d_model, padding_idx=pad_idx)
+        self.d_model = d_model
+        self.pos_encoding = PositionalEncoding(d_model, max_len, dropout)
+        encoder_layer = nn.TransformerEncoderLayer(
+            d_model=d_model, nhead=nhead, dim_feedforward=dim_feedforward,
+            dropout=dropout, batch_first=True
+        )
+        self.transformer_encoder = nn.TransformerEncoder(encoder_layer, num_layers=num_layers)
+        self.dropout = nn.Dropout(dropout)
+        self.fc = nn.Linear(d_model, output_dim)
+
+    def forward(self, x, attention_mask):
+        embedded = self.embedding(x) * math.sqrt(self.d_model)
+        embedded = self.pos_encoding(embedded)
+        key_padding_mask = attention_mask == 0  # True = position to ignore
+        # <cls> token (position 0) must never be masked out
+        encoded = self.transformer_encoder(embedded, src_key_padding_mask=key_padding_mask)
+        cls_output = encoded[:, 0, :]
+        return self.fc(self.dropout(cls_output))
 
 def load_and_preprocess_data(data_path, 
                              data_type='train', 
@@ -173,11 +229,46 @@ def load_and_preprocess_data(data_path,
     return data_loader, vocab
 
 
+def _forward_batch(model, batch, device, model_type):
+    if model_type == 'lstm':
+        indices, labels = batch
+        indices, labels = indices.to(device), labels.to(device)
+        predictions = model(indices)
+    else:
+        indices, attention_mask, labels = batch
+        indices, attention_mask, labels = indices.to(device), attention_mask.to(device), labels.to(device)
+        predictions = model(indices, attention_mask)
+    return predictions, labels
+
 def train(model, iterator, optimizer, criterion, device, model_type='lstm'):
-    pass
+    model.train()
+    epoch_loss, epoch_correct, total = 0.0, 0, 0
+    for batch in tqdm(iterator, desc="training"):
+        optimizer.zero_grad()
+        predictions, labels = _forward_batch(model, batch, device, model_type)
+        loss = criterion(predictions, labels)
+        loss.backward()
+        optimizer.step()
+
+        epoch_loss += loss.item() * labels.size(0)
+        epoch_correct += (predictions.argmax(dim=1) == labels).sum().item()
+        total += labels.size(0)
+
+    return epoch_loss / total, epoch_correct / total
 
 def evaluate(model, iterator, criterion, device, model_type='lstm'):
-    pass
+    model.eval()
+    epoch_loss, epoch_correct, total = 0.0, 0, 0
+    with torch.no_grad():
+        for batch in tqdm(iterator, desc="evaluating"):
+            predictions, labels = _forward_batch(model, batch, device, model_type)
+            loss = criterion(predictions, labels)
+
+            epoch_loss += loss.item() * labels.size(0)
+            epoch_correct += (predictions.argmax(dim=1) == labels).sum().item()
+            total += labels.size(0)
+
+    return epoch_loss / total, epoch_correct / total
 
 def save_train_val_split(data_path):
     df = pd.read_parquet(data_path)
@@ -193,10 +284,30 @@ def save_train_val_split(data_path):
 
 def main():
     save_train_val_split(DATA_PATH)
-    
+
+    device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+    num_epochs = 5
+
     for model_type in ['lstm', 'transformer']:
         train_dataloader, vocab = load_and_preprocess_data(
                 TRAIN_PATH, data_type='train', model_type=model_type, shared_vocab=None)
+        val_dataloader, _ = load_and_preprocess_data(
+                VAL_PATH, data_type='val', model_type=model_type, shared_vocab=vocab)
+
+        if model_type == 'lstm':
+            model = LSTM(vocab_size=vocab.size).to(device)
+        else:
+            model = TransformerEncoder(vocab_size=vocab.size).to(device)
+
+        optimizer = optim.Adam(model.parameters(), lr=1e-3)
+        criterion = nn.CrossEntropyLoss()
+
+        for epoch in range(num_epochs):
+            train_loss, train_acc = train(model, train_dataloader, optimizer, criterion, device, model_type)
+            val_loss, val_acc = evaluate(model, val_dataloader, criterion, device, model_type)
+            print(f"[{model_type}] epoch {epoch + 1}/{num_epochs} "
+                  f"train_loss={train_loss:.4f} train_acc={train_acc:.4f} "
+                  f"val_loss={val_loss:.4f} val_acc={val_acc:.4f}")
 
 if __name__ == "__main__":
     main()
