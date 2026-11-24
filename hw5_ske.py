@@ -86,7 +86,7 @@ class Vocabulary:
         padding = [self.word2idx["<pad>"] for i in range(max_len - curr_size)]
         indices += padding 
 
-        return torch.tensor(indices)
+        return indices
 
 class IMDBDataset(Dataset):
     """
@@ -118,7 +118,8 @@ class IMDBDataset(Dataset):
 
 # LSTM model
 class LSTM(nn.Module):
-    pass
+    def __init__(self, vocab_size, embedding_dem, hidden_dem, num_classes,batch_size):
+        pass
     
 # Positional Encoding for Transformer
 class PositionalEncoding(nn.Module):
@@ -154,7 +155,7 @@ def load_and_preprocess_data(data_path,
 
     if is_training:
         vocab = Vocabulary(max_size)
-        for tokens in tqdm(df['tokens'], desc="building vocab"):
+        for tokens in tqdm(df['tokens'], desc="building word count in vocab"):
             for token in tokens:
                 vocab.add_word(token)
 
