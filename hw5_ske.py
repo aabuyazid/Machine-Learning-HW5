@@ -6,6 +6,7 @@ from torch.utils.data import Dataset, DataLoader
 import pandas as pd 
 from sklearn.model_selection import train_test_split
 import nltk
+nltk.download('punkt_tab', quiet=True)
 from nltk.tokenize import word_tokenize
 import string
 import re
@@ -290,6 +291,7 @@ def main():
     save_train_val_split(DATA_PATH)
 
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+    print(f'Using device {device}')
     num_epochs = 5
 
     for model_type in ['lstm', 'transformer']:
