@@ -86,9 +86,9 @@ class Vocabulary:
                 curr_size += 1
         
         padding = [self.word2idx["<pad>"] for i in range(max_len - curr_size)]
-        indices += padding 
+        indices += padding
 
-        return torch.tensor(indices)
+        return indices
 
 class IMDBDataset(Dataset):
     """
@@ -108,7 +108,7 @@ class IMDBDataset(Dataset):
     def __getitem__(self, idx):
         row = self.dataframe.iloc[idx]
         tokens, label = row['tokens'], row['label']
-        indices_tensor = self.vocab.text_to_indices(tokens, self.max_len, self.model_type)
+        indices_tensor = torch.tensor(self.vocab.text_to_indices(tokens, self.max_len, self.model_type))
         label_tensor = torch.tensor(label, dtype=torch.long)
 
         if self.model_type == 'lstm':
@@ -119,7 +119,7 @@ class IMDBDataset(Dataset):
 
 # LSTM model
 class LSTM(nn.Module):
-    def __init__(self, vocab_size, embedding_dim=128, hidden_dim=256, output_dim=2,
+    def __init__(self, vocab_size=20000, embedding_dim=128, hidden_dim=256, output_dim=2,
                  num_layers=2, bidirectional=True, dropout=0.5, pad_idx=0):
         super().__init__()
         self.pad_idx = pad_idx
@@ -164,7 +164,7 @@ class PositionalEncoding(nn.Module):
 
 # Transformer Encoder
 class TransformerEncoder(nn.Module):
-    def __init__(self, vocab_size, d_model=256, nhead=8, num_layers=4,
+    def __init__(self, vocab_size=20000, d_model=256, nhead=8, num_layers=4,
                  dim_feedforward=512, dropout=0.1, max_len=750, output_dim=2, pad_idx=0):
         super().__init__()
         self.embedding = nn.Embedding(vocab_size, d_model, padding_idx=pad_idx)
@@ -228,7 +228,9 @@ def load_and_preprocess_data(data_path,
             shuffle=is_training
             )
 
-    return data_loader, vocab
+    if is_training:
+        return data_loader, vocab
+    return data_loader
 
 
 def _forward_batch(model, batch, device, model_type):
@@ -300,7 +302,7 @@ def main():
 
         train_dataloader, vocab = load_and_preprocess_data(
                 TRAIN_PATH, data_type='train', model_type=model_type, shared_vocab=None)
-        val_dataloader, _ = load_and_preprocess_data(
+        val_dataloader = load_and_preprocess_data(
                 VAL_PATH, data_type='val', model_type=model_type, shared_vocab=vocab)
 
         if model_type == 'lstm':
