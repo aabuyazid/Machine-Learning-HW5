@@ -6,6 +6,7 @@ from torch.utils.data import Dataset, DataLoader
 import pandas as pd 
 from sklearn.model_selection import train_test_split
 import nltk
+nltk.download('punkt_tab', quiet=True)
 from nltk.tokenize import word_tokenize
 import string
 import re
@@ -249,6 +250,7 @@ def train(model, iterator, optimizer, criterion, device, model_type='lstm'):
         predictions, labels = _forward_batch(model, batch, device, model_type)
         loss = criterion(predictions, labels)
         loss.backward()
+        nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
         optimizer.step()
 
         epoch_loss += loss.item() * labels.size(0)
@@ -303,7 +305,8 @@ def main():
         else:
             model = TransformerEncoder(vocab_size=vocab.size).to(device) # pyright: ignore [reportOptionalMemberAccess]
 
-        optimizer = optim.Adam(model.parameters(), lr=1e-3)
+        lr = 1e-3 if model_type == 'lstm' else 1e-4
+        optimizer = optim.Adam(model.parameters(), lr=lr)
         criterion = nn.CrossEntropyLoss()
 
         for epoch in range(num_epochs):
