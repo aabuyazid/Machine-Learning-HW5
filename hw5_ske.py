@@ -293,9 +293,11 @@ def main():
 
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     print(f'Using device {device}')
-    num_epochs = 5
+    num_epochs = 4
 
     for model_type in ['lstm', 'transformer']:
+        weights_path = f"{model_type}.pt"
+
         train_dataloader, vocab = load_and_preprocess_data(
                 TRAIN_PATH, data_type='train', model_type=model_type, shared_vocab=None)
         val_dataloader, _ = load_and_preprocess_data(
@@ -306,9 +308,17 @@ def main():
         else:
             model = TransformerEncoder(vocab_size=vocab.size).to(device) # pyright: ignore [reportOptionalMemberAccess]
 
+        criterion = nn.CrossEntropyLoss()
+
+        if os.path.exists(weights_path):
+            model.load_state_dict(torch.load(weights_path, map_location=device))
+            val_loss, val_acc = evaluate(model, val_dataloader, criterion, device, model_type)
+            print(f"[{model_type}] loaded {weights_path}, skipping training "
+                  f"val_loss={val_loss:.4f} val_acc={val_acc:.4f}")
+            continue
+
         lr = 1e-3 if model_type == 'lstm' else 1e-4
         optimizer = optim.Adam(model.parameters(), lr=lr)
-        criterion = nn.CrossEntropyLoss()
 
         for epoch in range(num_epochs):
             train_loss, train_acc = train(model, train_dataloader, optimizer, criterion, device, model_type)
@@ -316,6 +326,8 @@ def main():
             print(f"[{model_type}] epoch {epoch + 1}/{num_epochs} "
                   f"train_loss={train_loss:.4f} train_acc={train_acc:.4f} "
                   f"val_loss={val_loss:.4f} val_acc={val_acc:.4f}")
+
+        torch.save(model.state_dict(), weights_path)
 
 if __name__ == "__main__":
     main()
