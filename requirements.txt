@@ -1,3 +1,5 @@
+pyarrow
+fastparquet
 nltk
 numpy
 pandas
