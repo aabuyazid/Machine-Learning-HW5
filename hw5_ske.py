@@ -11,6 +11,7 @@ import string
 import re
 from tqdm import tqdm
 import math
+import os
 
 DATA_PATH   = "hw5_data_train.parquet"
 TRAIN_PATH  = "train_split.parquet"
@@ -271,6 +272,9 @@ def evaluate(model, iterator, criterion, device, model_type='lstm'):
     return epoch_loss / total, epoch_correct / total
 
 def save_train_val_split(data_path):
+    if os.path.exists(TRAIN_PATH) and os.path.exists(VAL_PATH):
+        return
+
     df = pd.read_parquet(data_path)
     train_df, val_df = train_test_split(
         df,
@@ -285,7 +289,7 @@ def save_train_val_split(data_path):
 def main():
     save_train_val_split(DATA_PATH)
 
-    device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+    device = torch.device('mps' if torch.mps.is_available() else 'cpu')
     num_epochs = 5
 
     for model_type in ['lstm', 'transformer']:
@@ -295,9 +299,9 @@ def main():
                 VAL_PATH, data_type='val', model_type=model_type, shared_vocab=vocab)
 
         if model_type == 'lstm':
-            model = LSTM(vocab_size=vocab.size).to(device)
+            model = LSTM(vocab_size=vocab.size).to(device) # pyright: ignore [reportOptionalMemberAccess]
         else:
-            model = TransformerEncoder(vocab_size=vocab.size).to(device)
+            model = TransformerEncoder(vocab_size=vocab.size).to(device) # pyright: ignore [reportOptionalMemberAccess]
 
         optimizer = optim.Adam(model.parameters(), lr=1e-3)
         criterion = nn.CrossEntropyLoss()
