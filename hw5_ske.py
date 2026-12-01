@@ -13,6 +13,7 @@ import re
 from tqdm import tqdm
 import math
 import os
+import itertools
 
 DATA_PATH   = "hw5_data_train.parquet"
 TRAIN_PATH  = "train_split.parquet"
@@ -256,7 +257,7 @@ def _forward_batch(model, batch, device, model_type):
         predictions = model(indices, attention_mask)
     return predictions, labels
 
-def train(model, iterator, optimizer, criterion, device, model_type='lstm'):
+def train(model, iterator, optimizer, criterion, device, model_type='lstm', scheduler=None):
     model.train()
     epoch_loss, epoch_correct, total = 0.0, 0, 0
     for batch in tqdm(iterator, desc="training"):
@@ -266,6 +267,8 @@ def train(model, iterator, optimizer, criterion, device, model_type='lstm'):
         loss.backward()
         nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
         optimizer.step()
+        if scheduler is not None:
+            scheduler.step()
 
         epoch_loss += loss.item() * labels.size(0)
         epoch_correct += ((predictions > 0) == (labels > 0.5)).sum().item()
@@ -287,6 +290,54 @@ def evaluate(model, iterator, criterion, device, model_type='lstm'):
 
     return epoch_loss / total, epoch_correct / total
 
+def make_warmup_scheduler(optimizer, train_loader, num_epochs, warmup_frac=0.1):
+    """Linear LR warmup over the first warmup_frac of training steps, then constant."""
+    total_steps = max(1, len(train_loader) * num_epochs)
+    warmup_steps = max(1, int(total_steps * warmup_frac))
+
+    def lr_lambda(step):
+        return min(1.0, (step + 1) / warmup_steps)
+
+    return optim.lr_scheduler.LambdaLR(optimizer, lr_lambda)
+
+def build_model(model_type, vocab_size, cfg, device):
+    if model_type == 'lstm':
+        return LSTM(vocab_size=vocab_size, dropout=cfg['dropout'], hidden_dim=cfg['hidden_dim']).to(device)
+    return TransformerEncoder(vocab_size=vocab_size, dropout=cfg['dropout'], num_layers=cfg['num_layers']).to(device)
+
+def search_hyperparams(model_type, train_loader, val_loader, vocab_size, device, search_epochs=3):
+    """
+    Short-budget grid search over a few key hyperparameters, ranked by validation
+    accuracy (the only tuning guidance the assignment gives). Returns the winning
+    config dict, used in-process to build the final model -- never written to
+    or read from a file.
+    """
+    if model_type == 'lstm':
+        keys = ['lr', 'dropout', 'hidden_dim']
+        grid = itertools.product([1e-3, 5e-4], [0.3, 0.5], [256, 384])
+    else:
+        keys = ['lr', 'dropout', 'num_layers']
+        grid = itertools.product([3e-4, 1e-4], [0.1, 0.2], [2, 4])
+
+    criterion = nn.BCEWithLogitsLoss()
+    best_cfg, best_acc = None, -1.0
+    for combo in grid:
+        cfg = dict(zip(keys, combo))
+        model = build_model(model_type, vocab_size, cfg, device)
+        optimizer = optim.Adam(model.parameters(), lr=cfg['lr'])
+        scheduler = make_warmup_scheduler(optimizer, train_loader, search_epochs) if model_type == 'transformer' else None
+
+        for _ in range(search_epochs):
+            train(model, train_loader, optimizer, criterion, device, model_type, scheduler)
+        _, val_acc = evaluate(model, val_loader, criterion, device, model_type)
+        print(f"[search:{model_type}] cfg={cfg} val_acc={val_acc:.4f}")
+
+        if val_acc > best_acc:
+            best_acc, best_cfg = val_acc, cfg
+
+    print(f"[search:{model_type}] best cfg={best_cfg} val_acc={best_acc:.4f}")
+    return best_cfg
+
 def save_train_val_split(data_path):
     if os.path.exists(TRAIN_PATH) and os.path.exists(VAL_PATH):
         return
@@ -307,7 +358,7 @@ def main():
 
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     print(f'Using device {device}')
-    num_epochs = 4
+    final_epochs = {'lstm': 15, 'transformer': 20}
 
     for model_type in ['lstm', 'transformer']:
         weights_path = f"{model_type}.pt"
@@ -317,11 +368,10 @@ def main():
         val_dataloader = load_and_preprocess_data(
                 VAL_PATH, data_type='val', model_type=model_type, shared_vocab=vocab)
 
-        if model_type == 'lstm':
-            model = LSTM(vocab_size=vocab.size).to(device) # pyright: ignore [reportOptionalMemberAccess]
-        else:
-            model = TransformerEncoder(vocab_size=vocab.size).to(device) # pyright: ignore [reportOptionalMemberAccess]
+        best_cfg = search_hyperparams(
+                model_type, train_dataloader, val_dataloader, vocab.size, device) # pyright: ignore [reportOptionalMemberAccess]
 
+        model = build_model(model_type, vocab.size, best_cfg, device) # pyright: ignore [reportOptionalMemberAccess]
         criterion = nn.BCEWithLogitsLoss()
 
         if os.path.exists(weights_path):
@@ -331,17 +381,22 @@ def main():
                   f"val_loss={val_loss:.4f} val_acc={val_acc:.4f}")
             continue
 
-        lr = 1e-3 if model_type == 'lstm' else 1e-4
-        optimizer = optim.Adam(model.parameters(), lr=lr)
+        num_epochs = final_epochs[model_type]
+        optimizer = optim.Adam(model.parameters(), lr=best_cfg['lr'])
+        scheduler = make_warmup_scheduler(optimizer, train_dataloader, num_epochs) if model_type == 'transformer' else None
 
+        best_val_acc = -1.0
         for epoch in range(num_epochs):
-            train_loss, train_acc = train(model, train_dataloader, optimizer, criterion, device, model_type)
+            train_loss, train_acc = train(model, train_dataloader, optimizer, criterion, device, model_type, scheduler)
             val_loss, val_acc = evaluate(model, val_dataloader, criterion, device, model_type)
             print(f"[{model_type}] epoch {epoch + 1}/{num_epochs} "
                   f"train_loss={train_loss:.4f} train_acc={train_acc:.4f} "
                   f"val_loss={val_loss:.4f} val_acc={val_acc:.4f}")
 
-        torch.save(model.state_dict(), weights_path)
+            if val_acc > best_val_acc:
+                best_val_acc = val_acc
+                torch.save(model.state_dict(), weights_path)
+                print(f"[{model_type}] new best val_acc={val_acc:.4f}, saved to {weights_path}")
 
 if __name__ == "__main__":
     main()
