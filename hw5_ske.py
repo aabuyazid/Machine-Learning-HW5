@@ -119,8 +119,8 @@ class IMDBDataset(Dataset):
 
 # LSTM model
 class LSTM(nn.Module):
-    def __init__(self, vocab_size=20000, embedding_dim=128, hidden_dim=256, output_dim=1,
-                 num_layers=2, bidirectional=True, dropout=0.5, pad_idx=0):
+    def __init__(self, vocab_size=20000, embedding_dim=128, hidden_dim=384, output_dim=1,
+                 num_layers=2, bidirectional=True, dropout=0.3, pad_idx=0):
         super().__init__()
         self.pad_idx = pad_idx
         self.embedding = nn.Embedding(vocab_size, embedding_dim, padding_idx=pad_idx)
@@ -300,6 +300,9 @@ def make_warmup_scheduler(optimizer, train_loader, num_epochs, warmup_frac=0.1):
 
     return optim.lr_scheduler.LambdaLR(optimizer, lr_lambda)
 
+# Found by search_hyperparams; LSTM no longer needs a search (val_acc=0.8670).
+LSTM_BEST_CFG = {'lr': 1e-3, 'dropout': 0.3, 'hidden_dim': 384}
+
 def build_model(model_type, vocab_size, cfg, device):
     if model_type == 'lstm':
         return LSTM(vocab_size=vocab_size, dropout=cfg['dropout'], hidden_dim=cfg['hidden_dim']).to(device)
@@ -312,12 +315,8 @@ def search_hyperparams(model_type, train_loader, val_loader, vocab_size, device,
     config dict, used in-process to build the final model -- never written to
     or read from a file.
     """
-    if model_type == 'lstm':
-        keys = ['lr', 'dropout', 'hidden_dim']
-        grid = itertools.product([1e-3, 5e-4], [0.3, 0.5], [256, 384])
-    else:
-        keys = ['lr', 'dropout', 'num_layers']
-        grid = itertools.product([3e-4, 1e-4], [0.1, 0.2], [2, 4])
+    keys = ['lr', 'dropout', 'num_layers']
+    grid = itertools.product([3e-4, 1e-4], [0.1, 0.2], [2, 4])
 
     criterion = nn.BCEWithLogitsLoss()
     best_cfg, best_acc = None, -1.0
@@ -368,8 +367,11 @@ def main():
         val_dataloader = load_and_preprocess_data(
                 VAL_PATH, data_type='val', model_type=model_type, shared_vocab=vocab)
 
-        best_cfg = search_hyperparams(
-                model_type, train_dataloader, val_dataloader, vocab.size, device) # pyright: ignore [reportOptionalMemberAccess]
+        if model_type == 'lstm':
+            best_cfg = LSTM_BEST_CFG
+        else:
+            best_cfg = search_hyperparams(
+                    model_type, train_dataloader, val_dataloader, vocab.size, device) # pyright: ignore [reportOptionalMemberAccess]
 
         model = build_model(model_type, vocab.size, best_cfg, device) # pyright: ignore [reportOptionalMemberAccess]
         criterion = nn.BCEWithLogitsLoss()

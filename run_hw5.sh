@@ -5,7 +5,7 @@
 #
 ##NECESSARY JOB SPECIFICATIONS
 #SBATCH --job-name=hw5-nlp
-#SBATCH --time=2:00:00
+#SBATCH --time=6:00:00
 #SBATCH --nodes=1
 #SBATCH --gpus=1
 #SBATCH --ntasks-per-node=8
