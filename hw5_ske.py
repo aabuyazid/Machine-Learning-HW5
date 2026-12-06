@@ -204,7 +204,7 @@ def load_and_preprocess_data(data_path,
                              data_type='train', 
                              model_type='lstm', 
                              shared_vocab=None, 
-                             max_size=20000,
+                             max_size=25000,
                              max_len=750,
                              batch_size=32):
     """

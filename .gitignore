@@ -1,3 +1,6 @@
 *.err
 *.out
 *venv/
+hw5_debug.log
+submission.zip
+
