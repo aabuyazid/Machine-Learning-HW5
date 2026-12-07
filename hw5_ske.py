@@ -224,7 +224,9 @@ def load_and_preprocess_data(data_path,
     df['tokens'] = df['text'].progress_apply(preprocess_text)
     is_training = data_type == 'train'
 
-    if is_training:
+    if shared_vocab is not None:
+        vocab = shared_vocab
+    elif is_training:
         vocab = Vocabulary(max_size)
         for tokens in tqdm(df['tokens'], desc="building word count in vocab"):
             for token in tokens:
@@ -233,7 +235,7 @@ def load_and_preprocess_data(data_path,
         vocab.build_vocab()
     else:
         vocab = shared_vocab
-    
+
     dataset = IMDBDataset(df, vocab, max_len, is_training, model_type)
     data_loader = DataLoader(
             dataset,
@@ -362,16 +364,35 @@ def main():
     for model_type in ['lstm', 'transformer']:
         weights_path = f"{model_type}.pt"
 
-        train_dataloader, vocab = load_and_preprocess_data(
+        # Search split (80/20), used only to rank hyperparameter configs --
+        # its vocab never leaves this block.
+        search_train_dataloader, search_vocab = load_and_preprocess_data(
                 TRAIN_PATH, data_type='train', model_type=model_type, shared_vocab=None)
-        val_dataloader = load_and_preprocess_data(
-                VAL_PATH, data_type='val', model_type=model_type, shared_vocab=vocab)
+        search_val_dataloader = load_and_preprocess_data(
+                VAL_PATH, data_type='val', model_type=model_type, shared_vocab=search_vocab)
 
         if model_type == 'lstm':
             best_cfg = LSTM_BEST_CFG
         else:
             best_cfg = search_hyperparams(
-                    model_type, train_dataloader, val_dataloader, vocab.size, device) # pyright: ignore [reportOptionalMemberAccess]
+                    model_type, search_train_dataloader, search_val_dataloader,
+                    search_vocab.size, device) # pyright: ignore [reportOptionalMemberAccess]
+
+        # The autograder rebuilds the vocabulary itself by calling
+        # load_and_preprocess_data(..., data_type='train') on the full
+        # provided training file before loading our saved weights. Vocabulary
+        # indices are assigned by frequency rank, so a vocab built from the
+        # 80/20 train_split instead of the full file silently reassigns
+        # indices for most words -- the embedding lookups at grading time
+        # then read the wrong rows of the embedding table. Training still
+        # only touches train_split rows (for a genuine held-out val set),
+        # but the vocab must come from DATA_PATH to match the grader.
+        _, vocab = load_and_preprocess_data(
+                DATA_PATH, data_type='train', model_type=model_type, shared_vocab=None)
+        train_dataloader = load_and_preprocess_data(
+                TRAIN_PATH, data_type='train', model_type=model_type, shared_vocab=vocab)
+        val_dataloader = load_and_preprocess_data(
+                VAL_PATH, data_type='val', model_type=model_type, shared_vocab=vocab)
 
         model = build_model(model_type, vocab.size, best_cfg, device) # pyright: ignore [reportOptionalMemberAccess]
         criterion = nn.BCEWithLogitsLoss()
