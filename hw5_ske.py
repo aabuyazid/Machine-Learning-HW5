@@ -243,7 +243,7 @@ def load_and_preprocess_data(data_path,
             shuffle=is_training,
             )
 
-    if is_training:
+    if is_training and shared_vocab is None:
         return data_loader, vocab
     return data_loader
 
