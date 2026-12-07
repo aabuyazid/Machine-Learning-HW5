@@ -119,7 +119,7 @@ class IMDBDataset(Dataset):
 
 # LSTM model
 class LSTM(nn.Module):
-    def __init__(self, vocab_size=20000, embedding_dim=128, hidden_dim=384, output_dim=1,
+    def __init__(self, vocab_size=25000, embedding_dim=128, hidden_dim=384, output_dim=1,
                  num_layers=2, bidirectional=True, dropout=0.3, pad_idx=0):
         super().__init__()
         self.pad_idx = pad_idx
@@ -170,7 +170,7 @@ class PositionalEncoding(nn.Module):
 
 # Transformer Encoder
 class TransformerEncoder(nn.Module):
-    def __init__(self, vocab_size=20000, d_model=256, nhead=8, num_layers=4,
+    def __init__(self, vocab_size=25000, d_model=256, nhead=8, num_layers=4,
                  dim_feedforward=512, dropout=0.1, max_len=750, output_dim=1, pad_idx=0):
         super().__init__()
         self.embedding = nn.Embedding(vocab_size, d_model, padding_idx=pad_idx)
@@ -357,7 +357,7 @@ def main():
 
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     print(f'Using device {device}')
-    final_epochs = {'lstm': 15, 'transformer': 20}
+    final_epochs = {'lstm': 15, 'transformer': 50}
 
     for model_type in ['lstm', 'transformer']:
         weights_path = f"{model_type}.pt"
