@@ -1,0 +1,101 @@
+Running HW5
+Loaded modules
+Activated venv
+Using device cuda
+[lstm] epoch 1/15 train_loss=0.6776 train_acc=0.5721 val_loss=0.6668 val_acc=0.5938
+[lstm] new best val_acc=0.5938, saved to lstm.pt
+[lstm] epoch 2/15 train_loss=0.5869 train_acc=0.6850 val_loss=0.4460 val_acc=0.8034
+[lstm] new best val_acc=0.8034, saved to lstm.pt
+[lstm] epoch 3/15 train_loss=0.3718 train_acc=0.8417 val_loss=0.3405 val_acc=0.8634
+[lstm] new best val_acc=0.8634, saved to lstm.pt
+[lstm] epoch 4/15 train_loss=0.2453 train_acc=0.9045 val_loss=0.3247 val_acc=0.8752
+[lstm] new best val_acc=0.8752, saved to lstm.pt
+[lstm] epoch 5/15 train_loss=0.1736 train_acc=0.9368 val_loss=0.3420 val_acc=0.8726
+[lstm] epoch 6/15 train_loss=0.1081 train_acc=0.9637 val_loss=0.3680 val_acc=0.8748
+[lstm] epoch 7/15 train_loss=0.0653 train_acc=0.9792 val_loss=0.4121 val_acc=0.8754
+[lstm] new best val_acc=0.8754, saved to lstm.pt
+[lstm] epoch 8/15 train_loss=0.0384 train_acc=0.9886 val_loss=0.5452 val_acc=0.8834
+[lstm] new best val_acc=0.8834, saved to lstm.pt
+[lstm] epoch 9/15 train_loss=0.0320 train_acc=0.9903 val_loss=0.4533 val_acc=0.8776
+[lstm] epoch 10/15 train_loss=0.0180 train_acc=0.9947 val_loss=0.7657 val_acc=0.8568
+[lstm] epoch 11/15 train_loss=0.0160 train_acc=0.9946 val_loss=0.6924 val_acc=0.8780
+[lstm] epoch 12/15 train_loss=0.0163 train_acc=0.9957 val_loss=0.6745 val_acc=0.8764
+[lstm] epoch 13/15 train_loss=0.0099 train_acc=0.9967 val_loss=0.7329 val_acc=0.8774
+[lstm] epoch 14/15 train_loss=0.0118 train_acc=0.9964 val_loss=0.8063 val_acc=0.8782
+[lstm] epoch 15/15 train_loss=0.0078 train_acc=0.9977 val_loss=0.8206 val_acc=0.8806
+[search:transformer] cfg={'lr': 0.0003, 'dropout': 0.1, 'num_layers': 2} val_acc=0.8332
+[search:transformer] cfg={'lr': 0.0003, 'dropout': 0.1, 'num_layers': 4} val_acc=0.8502
+[search:transformer] cfg={'lr': 0.0003, 'dropout': 0.2, 'num_layers': 2} val_acc=0.8200
+[search:transformer] cfg={'lr': 0.0003, 'dropout': 0.2, 'num_layers': 4} val_acc=0.8300
+[search:transformer] cfg={'lr': 0.0001, 'dropout': 0.1, 'num_layers': 2} val_acc=0.8152
+[search:transformer] cfg={'lr': 0.0001, 'dropout': 0.1, 'num_layers': 4} val_acc=0.8150
+[search:transformer] cfg={'lr': 0.0001, 'dropout': 0.2, 'num_layers': 2} val_acc=0.8028
+[search:transformer] cfg={'lr': 0.0001, 'dropout': 0.2, 'num_layers': 4} val_acc=0.8178
+[search:transformer] best cfg={'lr': 0.0003, 'dropout': 0.1, 'num_layers': 4} val_acc=0.8502
+[transformer] epoch 1/50 train_loss=0.6493 train_acc=0.6021 val_loss=0.5333 val_acc=0.7394
+[transformer] new best val_acc=0.7394, saved to transformer.pt
+[transformer] epoch 2/50 train_loss=0.4995 train_acc=0.7532 val_loss=0.4507 val_acc=0.7902
+[transformer] new best val_acc=0.7902, saved to transformer.pt
+[transformer] epoch 3/50 train_loss=0.4128 train_acc=0.8111 val_loss=0.3899 val_acc=0.8310
+[transformer] new best val_acc=0.8310, saved to transformer.pt
+[transformer] epoch 4/50 train_loss=0.3745 train_acc=0.8319 val_loss=0.4018 val_acc=0.8366
+[transformer] new best val_acc=0.8366, saved to transformer.pt
+[transformer] epoch 5/50 train_loss=0.3535 train_acc=0.8467 val_loss=0.3718 val_acc=0.8366
+[transformer] epoch 6/50 train_loss=0.3388 train_acc=0.8556 val_loss=0.3890 val_acc=0.8408
+[transformer] new best val_acc=0.8408, saved to transformer.pt
+[transformer] epoch 7/50 train_loss=0.3168 train_acc=0.8657 val_loss=0.3916 val_acc=0.8320
+[transformer] epoch 8/50 train_loss=0.3089 train_acc=0.8702 val_loss=0.3524 val_acc=0.8522
+[transformer] new best val_acc=0.8522, saved to transformer.pt
+[transformer] epoch 9/50 train_loss=0.2933 train_acc=0.8769 val_loss=0.3684 val_acc=0.8552
+[transformer] new best val_acc=0.8552, saved to transformer.pt
+[transformer] epoch 10/50 train_loss=0.2860 train_acc=0.8815 val_loss=0.3560 val_acc=0.8570
+[transformer] new best val_acc=0.8570, saved to transformer.pt
+[transformer] epoch 11/50 train_loss=0.2827 train_acc=0.8808 val_loss=0.3355 val_acc=0.8604
+[transformer] new best val_acc=0.8604, saved to transformer.pt
+[transformer] epoch 12/50 train_loss=0.2724 train_acc=0.8895 val_loss=0.3498 val_acc=0.8566
+[transformer] epoch 13/50 train_loss=0.2691 train_acc=0.8900 val_loss=0.3572 val_acc=0.8632
+[transformer] new best val_acc=0.8632, saved to transformer.pt
+[transformer] epoch 14/50 train_loss=0.2551 train_acc=0.8964 val_loss=0.3943 val_acc=0.8494
+[transformer] epoch 15/50 train_loss=0.2472 train_acc=0.8995 val_loss=0.3497 val_acc=0.8610
+[transformer] epoch 16/50 train_loss=0.2507 train_acc=0.8980 val_loss=0.3203 val_acc=0.8684
+[transformer] new best val_acc=0.8684, saved to transformer.pt
+[transformer] epoch 17/50 train_loss=0.2358 train_acc=0.9055 val_loss=0.3638 val_acc=0.8590
+[transformer] epoch 18/50 train_loss=0.2359 train_acc=0.9042 val_loss=0.3774 val_acc=0.8626
+[transformer] epoch 19/50 train_loss=0.2224 train_acc=0.9104 val_loss=0.3527 val_acc=0.8696
+[transformer] new best val_acc=0.8696, saved to transformer.pt
+[transformer] epoch 20/50 train_loss=0.2146 train_acc=0.9161 val_loss=0.3833 val_acc=0.8584
+[transformer] epoch 21/50 train_loss=0.2105 train_acc=0.9163 val_loss=0.3554 val_acc=0.8612
+[transformer] epoch 22/50 train_loss=0.2121 train_acc=0.9165 val_loss=0.3502 val_acc=0.8666
+[transformer] epoch 23/50 train_loss=0.2065 train_acc=0.9178 val_loss=0.4203 val_acc=0.8684
+[transformer] epoch 24/50 train_loss=0.1979 train_acc=0.9247 val_loss=0.3863 val_acc=0.8698
+[transformer] new best val_acc=0.8698, saved to transformer.pt
+[transformer] epoch 25/50 train_loss=0.1963 train_acc=0.9245 val_loss=0.3594 val_acc=0.8688
+[transformer] epoch 26/50 train_loss=0.1933 train_acc=0.9252 val_loss=0.3647 val_acc=0.8638
+[transformer] epoch 27/50 train_loss=0.1872 train_acc=0.9260 val_loss=0.3652 val_acc=0.8700
+[transformer] new best val_acc=0.8700, saved to transformer.pt
+[transformer] epoch 28/50 train_loss=0.1867 train_acc=0.9312 val_loss=0.3956 val_acc=0.8682
+[transformer] epoch 29/50 train_loss=0.1705 train_acc=0.9356 val_loss=0.4538 val_acc=0.8670
+[transformer] epoch 30/50 train_loss=0.1677 train_acc=0.9379 val_loss=0.4051 val_acc=0.8706
+[transformer] new best val_acc=0.8706, saved to transformer.pt
+[transformer] epoch 31/50 train_loss=0.1685 train_acc=0.9381 val_loss=0.4460 val_acc=0.8642
+[transformer] epoch 32/50 train_loss=0.1670 train_acc=0.9383 val_loss=0.3847 val_acc=0.8736
+[transformer] new best val_acc=0.8736, saved to transformer.pt
+[transformer] epoch 33/50 train_loss=0.1592 train_acc=0.9401 val_loss=0.4552 val_acc=0.8620
+[transformer] epoch 34/50 train_loss=0.1559 train_acc=0.9404 val_loss=0.4620 val_acc=0.8672
+[transformer] epoch 35/50 train_loss=0.1535 train_acc=0.9419 val_loss=0.6315 val_acc=0.8502
+[transformer] epoch 36/50 train_loss=0.1488 train_acc=0.9434 val_loss=0.4864 val_acc=0.8772
+[transformer] new best val_acc=0.8772, saved to transformer.pt
+[transformer] epoch 37/50 train_loss=0.1486 train_acc=0.9450 val_loss=0.4110 val_acc=0.8724
+[transformer] epoch 38/50 train_loss=0.1441 train_acc=0.9469 val_loss=0.4033 val_acc=0.8654
+[transformer] epoch 39/50 train_loss=0.1417 train_acc=0.9500 val_loss=0.4517 val_acc=0.8656
+[transformer] epoch 40/50 train_loss=0.1444 train_acc=0.9483 val_loss=0.5438 val_acc=0.8710
+[transformer] epoch 41/50 train_loss=0.1311 train_acc=0.9521 val_loss=0.5405 val_acc=0.8610
+[transformer] epoch 42/50 train_loss=0.1316 train_acc=0.9543 val_loss=0.4356 val_acc=0.8744
+[transformer] epoch 43/50 train_loss=0.1372 train_acc=0.9489 val_loss=0.4475 val_acc=0.8702
+[transformer] epoch 44/50 train_loss=0.1269 train_acc=0.9541 val_loss=0.5232 val_acc=0.8600
+[transformer] epoch 45/50 train_loss=0.1232 train_acc=0.9581 val_loss=0.4369 val_acc=0.8716
+[transformer] epoch 46/50 train_loss=0.1223 train_acc=0.9565 val_loss=0.5051 val_acc=0.8718
+[transformer] epoch 47/50 train_loss=0.1216 train_acc=0.9565 val_loss=0.4890 val_acc=0.8744
+[transformer] epoch 48/50 train_loss=0.1149 train_acc=0.9607 val_loss=0.5574 val_acc=0.8710
+[transformer] epoch 49/50 train_loss=0.1205 train_acc=0.9598 val_loss=0.5261 val_acc=0.8688
+[transformer] epoch 50/50 train_loss=0.1097 train_acc=0.9633 val_loss=0.5466 val_acc=0.8702
